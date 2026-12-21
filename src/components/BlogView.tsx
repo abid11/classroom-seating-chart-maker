@@ -1,6 +1,70 @@
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { ArrowLeft, ArrowRight, Search, X } from 'lucide-react';
 import { BLOG_ARTICLES } from '../data/blogArticles';
 import type { BlogArticle } from '../types';
+
+/**
+ * Safely renders inline markdown-style internal links like [label](#/blog/slug) or [label](#/)
+ * as real React anchors wired to client-side navigation without using raw HTML injection.
+ */
+function renderLinkedText(
+  text: string,
+  onOpenArticle: (slug: string) => void,
+  onOpenTool: () => void
+): ReactNode {
+  const linkPattern = /\[([^\]]+)\]\((#\/[^)]*)\)/g;
+  const parts: ReactNode[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = linkPattern.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index));
+    }
+
+    const label = match[1];
+    const href = match[2];
+
+    if (href.startsWith('#/blog/')) {
+      const slug = href.slice('#/blog/'.length);
+      parts.push(
+        <a
+          key={`${slug}-${match.index}`}
+          href={href}
+          onClick={(e) => {
+            e.preventDefault();
+            onOpenArticle(slug);
+          }}
+          className="font-medium text-blue-800 underline decoration-blue-200 underline-offset-4 transition-colors hover:text-blue-950 hover:decoration-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+        >
+          {label}
+        </a>
+      );
+    } else {
+      parts.push(
+        <a
+          key={`tool-${match.index}`}
+          href="#/"
+          onClick={(e) => {
+            e.preventDefault();
+            onOpenTool();
+          }}
+          className="font-medium text-blue-800 underline decoration-blue-200 underline-offset-4 transition-colors hover:text-blue-950 hover:decoration-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+        >
+          {label}
+        </a>
+      );
+    }
+
+    lastIndex = match.index + match[0].length;
+  }
+
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex));
+  }
+
+  return parts.length > 0 ? parts : text;
+}
 
 interface BlogIndexViewProps {
   onOpenArticle: (slug: string) => void;
@@ -8,6 +72,53 @@ interface BlogIndexViewProps {
 }
 
 export function BlogIndexView({ onOpenArticle, onOpenTool }: BlogIndexViewProps) {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeCategory, setActiveCategory] = useState<string>('All');
+
+  const categories = useMemo(() => {
+    const unique = Array.from(new Set(BLOG_ARTICLES.map((article) => article.category)));
+    return ['All', ...unique];
+  }, []);
+
+  const filteredArticles = useMemo(() => {
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+
+    return BLOG_ARTICLES.filter((article) => {
+      if (activeCategory !== 'All' && article.category !== activeCategory) {
+        return false;
+      }
+
+      if (!normalizedQuery) return true;
+
+      const searchableText = [
+        article.title,
+        article.excerpt,
+        article.category,
+        ...article.sections.map((section) =>
+          [
+            section.heading,
+            ...section.paragraphs,
+            ...(section.bullets ?? []),
+            section.callout?.title ?? '',
+            section.callout?.body ?? '',
+          ].join(' ')
+        ),
+        ...article.takeaways,
+      ]
+        .join(' ')
+        .toLowerCase();
+
+      return searchableText.includes(normalizedQuery);
+    });
+  }, [searchQuery, activeCategory]);
+
+  const hasFilters = searchQuery.trim() !== '' || activeCategory !== 'All';
+
+  const handleClearFilters = () => {
+    setSearchQuery('');
+    setActiveCategory('All');
+  };
+
   return (
     <main className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
       <div className="max-w-2xl">
@@ -16,68 +127,167 @@ export function BlogIndexView({ onOpenArticle, onOpenTool }: BlogIndexViewProps)
         </h1>
         <p className="mt-4 text-lg leading-relaxed text-slate-600">
           Practical, original articles for teachers on classroom layout design, inclusive
-          front-row placement, and building conflict-free seating charts in less time.
+          front-row placement, substitute plans, and building conflict-free seating charts in less
+          time.
         </p>
       </div>
 
-      <div className="mt-14 space-y-14 border-t border-slate-200 pt-14">
-        {BLOG_ARTICLES.map((article, idx) => (
-          <article
-            key={article.slug}
-            className="grid grid-cols-1 items-stretch gap-8 border-b border-slate-200 pb-14 last:border-b-0 last:pb-0 md:grid-cols-12"
-          >
-            <div className="md:col-span-5">
+      {/* Working search & category filter controls */}
+      <div className="mt-10 flex flex-col gap-4 border-t border-slate-200 pt-8 lg:flex-row lg:items-center lg:justify-between">
+        <div
+          role="group"
+          aria-label="Filter articles by category"
+          className="flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1"
+        >
+          {categories.map((category) => {
+            const selected = activeCategory === category;
+            return (
               <button
+                key={category}
                 type="button"
-                onClick={() => onOpenArticle(article.slug)}
-                className="block h-full w-full cursor-pointer overflow-hidden rounded-xl border border-slate-200 bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+                aria-pressed={selected}
+                onClick={() => setActiveCategory(category)}
+                className={`min-h-[38px] cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800 sm:text-sm ${
+                  selected
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
               >
-                <img
-                  src={article.image}
-                  alt={article.imageAlt}
-                  referrerPolicy="no-referrer"
-                  className="aspect-[4/3] h-full w-full object-cover transition-transform duration-300 hover:scale-[1.02]"
-                />
+                {category}
               </button>
-            </div>
+            );
+          })}
+        </div>
 
-            <div className="flex flex-col justify-center md:col-span-7">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                <span>0{idx + 1}. {article.category}</span>
-                <span aria-hidden="true">·</span>
-                <span>{article.publishedDate}</span>
-                <span aria-hidden="true">·</span>
-                <span>{article.readTime}</span>
-              </div>
-
-              <h2 className="font-display mt-3 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
-                <button
-                  type="button"
-                  onClick={() => onOpenArticle(article.slug)}
-                  className="cursor-pointer text-left transition-colors hover:text-blue-800"
-                >
-                  {article.title}
-                </button>
-              </h2>
-
-              <p className="mt-3 max-w-xl text-base leading-relaxed text-slate-600">
-                {article.excerpt}
-              </p>
-
-              <div className="mt-6">
-                <button
-                  type="button"
-                  onClick={() => onOpenArticle(article.slug)}
-                  className="inline-flex cursor-pointer items-center gap-2 text-sm font-semibold text-blue-800 transition-colors hover:text-blue-950"
-                >
-                  Read full article
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-          </article>
-        ))}
+        <div className="relative w-full lg:max-w-xs">
+          <label htmlFor="blog-search-input" className="sr-only">
+            Search seating guides
+          </label>
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+            aria-hidden="true"
+          />
+          <input
+            id="blog-search-input"
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search articles..."
+            className="block min-h-[42px] w-full rounded-lg border border-slate-300 bg-white pr-9 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-800/15"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear search"
+              className="absolute top-1/2 right-2 inline-flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
       </div>
+
+      {/* Live count metadata */}
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 tabular-nums">
+        <span>
+          Showing {filteredArticles.length} of {BLOG_ARTICLES.length}{' '}
+          {BLOG_ARTICLES.length === 1 ? 'article' : 'articles'}
+        </span>
+        {hasFilters && (
+          <button
+            type="button"
+            onClick={handleClearFilters}
+            className="cursor-pointer font-medium text-blue-800 underline decoration-blue-200 underline-offset-4 hover:text-blue-950 hover:decoration-blue-800"
+          >
+            Clear filters
+          </button>
+        )}
+      </div>
+
+      {filteredArticles.length === 0 ? (
+        <div className="mt-10 rounded-xl border border-slate-200 bg-white px-6 py-14 text-center">
+          <p className="font-display text-xl font-semibold text-slate-900">
+            No matching guides found
+          </p>
+          <p className="mt-2 text-sm text-slate-600">
+            Try another keyword or reset the category filter to browse all {BLOG_ARTICLES.length}{' '}
+            articles.
+          </p>
+          <button
+            type="button"
+            onClick={handleClearFilters}
+            className="mt-5 cursor-pointer rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-50"
+          >
+            Show all articles
+          </button>
+        </div>
+      ) : (
+        <div className="mt-10 space-y-14 border-t border-slate-200 pt-12">
+          {filteredArticles.map((article) => {
+            const globalIndex = BLOG_ARTICLES.findIndex((item) => item.slug === article.slug) + 1;
+            const formattedIndex = String(globalIndex).padStart(2, '0');
+            return (
+              <article
+                key={article.slug}
+                className="grid grid-cols-1 items-stretch gap-8 border-b border-slate-200 pb-14 last:border-b-0 last:pb-0 md:grid-cols-12"
+              >
+                <div className="md:col-span-5">
+                  <button
+                    type="button"
+                    onClick={() => onOpenArticle(article.slug)}
+                    className="block h-full w-full cursor-pointer overflow-hidden rounded-xl border border-slate-200 bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
+                  >
+                    <img
+                      src={article.image}
+                      alt={article.imageAlt}
+                      referrerPolicy="no-referrer"
+                      className="aspect-[4/3] h-full w-full object-cover transition-transform duration-300 hover:scale-[1.02]"
+                    />
+                  </button>
+                </div>
+
+                <div className="flex flex-col justify-center md:col-span-7">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                    <span className="tabular-nums">
+                      {formattedIndex}. {article.category}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>{article.publishedDate}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{article.readTime}</span>
+                  </div>
+
+                  <h2 className="font-display mt-3 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
+                    <button
+                      type="button"
+                      onClick={() => onOpenArticle(article.slug)}
+                      className="cursor-pointer text-left transition-colors hover:text-blue-800"
+                    >
+                      {article.title}
+                    </button>
+                  </h2>
+
+                  <p className="mt-3 max-w-xl text-base leading-relaxed text-slate-600">
+                    {article.excerpt}
+                  </p>
+
+                  <div className="mt-6">
+                    <button
+                      type="button"
+                      onClick={() => onOpenArticle(article.slug)}
+                      className="inline-flex cursor-pointer items-center gap-2 text-sm font-semibold text-blue-800 transition-colors hover:text-blue-950"
+                    >
+                      Read full article
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
 
       <div className="mt-16 rounded-xl border border-slate-200 bg-white p-8 sm:flex sm:items-center sm:justify-between sm:gap-8">
         <div>
@@ -113,7 +323,12 @@ export function BlogArticleView({
   onOpenArticle,
   onOpenTool,
 }: BlogArticleViewProps) {
-  const otherArticles = BLOG_ARTICLES.filter((a) => a.slug !== article.slug);
+  const otherArticles = useMemo(() => {
+    const remaining = BLOG_ARTICLES.filter((a) => a.slug !== article.slug);
+    const sameCategory = remaining.filter((a) => a.category === article.category);
+    const differentCategory = remaining.filter((a) => a.category !== article.category);
+    return [...sameCategory, ...differentCategory].slice(0, 4);
+  }, [article]);
 
   return (
     <main className="mx-auto max-w-[920px] px-4 py-12 sm:px-6 sm:py-20 lg:px-8">
@@ -164,14 +379,14 @@ export function BlogArticleView({
               </h2>
               <div className="mt-4 space-y-4 text-base leading-relaxed text-slate-700">
                 {section.paragraphs.map((paragraph, i) => (
-                  <p key={i}>{paragraph}</p>
+                  <p key={i}>{renderLinkedText(paragraph, onOpenArticle, onOpenTool)}</p>
                 ))}
               </div>
 
               {section.bullets && section.bullets.length > 0 && (
                 <ul className="mt-5 list-disc space-y-2.5 pl-6 text-base leading-relaxed text-slate-700">
                   {section.bullets.map((bullet, i) => (
-                    <li key={i}>{bullet}</li>
+                    <li key={i}>{renderLinkedText(bullet, onOpenArticle, onOpenTool)}</li>
                   ))}
                 </ul>
               )}
@@ -182,7 +397,7 @@ export function BlogArticleView({
                     {section.callout.title}
                   </p>
                   <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-                    {section.callout.body}
+                    {renderLinkedText(section.callout.body, onOpenArticle, onOpenTool)}
                   </p>
                 </aside>
               )}
@@ -213,9 +428,18 @@ export function BlogArticleView({
 
       {/* Related articles */}
       <section className="mt-20 border-t border-slate-200 pt-12">
-        <h2 className="font-display text-2xl font-semibold text-slate-900">
-          More classroom seating guides
-        </h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 className="font-display text-2xl font-semibold text-slate-900">
+            More classroom seating guides
+          </h2>
+          <button
+            type="button"
+            onClick={onBackToBlog}
+            className="cursor-pointer text-sm font-medium text-blue-800 underline decoration-blue-200 underline-offset-4 hover:text-blue-950 hover:decoration-blue-800"
+          >
+            Browse all {BLOG_ARTICLES.length} articles
+          </button>
+        </div>
         <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-2">
           {otherArticles.map((related) => (
             <article key={related.slug}>

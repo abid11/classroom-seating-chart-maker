@@ -125,7 +125,7 @@ export function HomeSeoSection({ onOpenArticle, onOpenBlog }: HomeSeoSectionProp
         </div>
 
         <div className="mt-10 grid grid-cols-1 gap-8 md:grid-cols-3">
-          {BLOG_ARTICLES.map((article) => (
+          {BLOG_ARTICLES.slice(0, 3).map((article) => (
             <article key={article.slug} className="group flex flex-col">
               <button
                 type="button"
