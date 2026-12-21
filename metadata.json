@@ -1,0 +1,6 @@
+{
+  "name": "SeatPlan — Classroom Seating Chart Maker",
+  "description": "Free client-side classroom seating chart maker and seating chart generator for teachers. Arrange rows or table groups, drag and drop to swap seats, set keep-apart pairs and front-row preferences, print cleanly, or export as PNG and CSV.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
