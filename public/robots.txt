@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://classroom-seating-chart-maker-eta.vercel.app/sitemap.xml
