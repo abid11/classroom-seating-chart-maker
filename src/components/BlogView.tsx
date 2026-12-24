@@ -30,7 +30,7 @@ function renderLinkedText(
       parts.push(
         <a
           key={`${slug}-${match.index}`}
-          href={href}
+          href={href.replace(/^#/, '')}
           onClick={(e) => {
             e.preventDefault();
             onOpenArticle(slug);
@@ -44,7 +44,7 @@ function renderLinkedText(
       parts.push(
         <a
           key={`tool-${match.index}`}
-          href="#/"
+          href="/"
           onClick={(e) => {
             e.preventDefault();
             onOpenTool();
@@ -142,7 +142,7 @@ export function BlogIndexView({ onOpenArticle, onOpenTool }: BlogIndexViewProps)
           {categories.map((category) => {
             const selected = activeCategory === category;
             return (
-              <button
+              <a
                 key={category}
                 type="button"
                 aria-pressed={selected}
@@ -154,7 +154,7 @@ export function BlogIndexView({ onOpenArticle, onOpenTool }: BlogIndexViewProps)
                 }`}
               >
                 {category}
-              </button>
+              </a>
             );
           })}
         </div>
@@ -176,14 +176,14 @@ export function BlogIndexView({ onOpenArticle, onOpenTool }: BlogIndexViewProps)
             className="block min-h-[42px] w-full rounded-lg border border-slate-300 bg-white pr-9 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-800/15"
           />
           {searchQuery && (
-            <button
+            <a
               type="button"
               onClick={() => setSearchQuery('')}
               aria-label="Clear search"
               className="absolute top-1/2 right-2 inline-flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
             >
               <X className="h-4 w-4" aria-hidden="true" />
-            </button>
+            </a>
           )}
         </div>
       </div>
@@ -195,13 +195,13 @@ export function BlogIndexView({ onOpenArticle, onOpenTool }: BlogIndexViewProps)
           {BLOG_ARTICLES.length === 1 ? 'article' : 'articles'}
         </span>
         {hasFilters && (
-          <button
+          <a
             type="button"
             onClick={handleClearFilters}
             className="cursor-pointer font-medium text-blue-800 underline decoration-blue-200 underline-offset-4 hover:text-blue-950 hover:decoration-blue-800"
           >
             Clear filters
-          </button>
+          </a>
         )}
       </div>
 
@@ -214,13 +214,13 @@ export function BlogIndexView({ onOpenArticle, onOpenTool }: BlogIndexViewProps)
             Try another keyword or reset the category filter to browse all {BLOG_ARTICLES.length}{' '}
             articles.
           </p>
-          <button
+          <a
             type="button"
             onClick={handleClearFilters}
             className="mt-5 cursor-pointer rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-50"
           >
             Show all articles
-          </button>
+          </a>
         </div>
       ) : (
         <div className="mt-10 space-y-14 border-t border-slate-200 pt-12">
@@ -233,9 +233,9 @@ export function BlogIndexView({ onOpenArticle, onOpenTool }: BlogIndexViewProps)
                 className="grid grid-cols-1 items-stretch gap-8 border-b border-slate-200 pb-14 last:border-b-0 last:pb-0 md:grid-cols-12"
               >
                 <div className="md:col-span-5">
-                  <button
+                  <a
                     type="button"
-                    onClick={() => onOpenArticle(article.slug)}
+                    href={`/blog/${article.slug}`} onClick={(e) => { e.preventDefault(); onOpenArticle(article.slug); }}
                     className="block h-full w-full cursor-pointer overflow-hidden rounded-xl border border-slate-200 bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
                   >
                     <img
@@ -244,7 +244,7 @@ export function BlogIndexView({ onOpenArticle, onOpenTool }: BlogIndexViewProps)
                       referrerPolicy="no-referrer"
                       className="aspect-[4/3] h-full w-full object-cover transition-transform duration-300 hover:scale-[1.02]"
                     />
-                  </button>
+                  </a>
                 </div>
 
                 <div className="flex flex-col justify-center md:col-span-7">
@@ -259,13 +259,13 @@ export function BlogIndexView({ onOpenArticle, onOpenTool }: BlogIndexViewProps)
                   </div>
 
                   <h2 className="font-display mt-3 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl">
-                    <button
+                    <a
                       type="button"
-                      onClick={() => onOpenArticle(article.slug)}
+                      href={`/blog/${article.slug}`} onClick={(e) => { e.preventDefault(); onOpenArticle(article.slug); }}
                       className="cursor-pointer text-left transition-colors hover:text-blue-800"
                     >
                       {article.title}
-                    </button>
+                    </a>
                   </h2>
 
                   <p className="mt-3 max-w-xl text-base leading-relaxed text-slate-600">
@@ -273,14 +273,14 @@ export function BlogIndexView({ onOpenArticle, onOpenTool }: BlogIndexViewProps)
                   </p>
 
                   <div className="mt-6">
-                    <button
+                    <a
                       type="button"
-                      onClick={() => onOpenArticle(article.slug)}
+                      href={`/blog/${article.slug}`} onClick={(e) => { e.preventDefault(); onOpenArticle(article.slug); }}
                       className="inline-flex cursor-pointer items-center gap-2 text-sm font-semibold text-blue-800 transition-colors hover:text-blue-950"
                     >
                       Read full article
                       <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </button>
+                    </a>
                   </div>
                 </div>
               </article>
@@ -298,13 +298,13 @@ export function BlogIndexView({ onOpenArticle, onOpenTool }: BlogIndexViewProps)
             Open the free seating chart generator and test rows or table groups with your own roster.
           </p>
         </div>
-        <button
+        <a
           type="button"
           onClick={onOpenTool}
           className="mt-5 cursor-pointer rounded-lg bg-blue-800 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-900 whitespace-nowrap shrink-0 sm:mt-0"
         >
           Open Seating Tool
-        </button>
+        </a>
       </div>
     </main>
   );
@@ -332,14 +332,14 @@ export function BlogArticleView({
 
   return (
     <main className="mx-auto max-w-[920px] px-4 py-12 sm:px-6 sm:py-20 lg:px-8">
-      <button
+      <a
         type="button"
         onClick={onBackToBlog}
         className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-600 transition-colors hover:text-slate-900"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Back to all guides
-      </button>
+      </a>
 
       <article className="mt-8">
         <header>
@@ -414,13 +414,13 @@ export function BlogArticleView({
               ))}
             </ul>
             <div className="mt-6 border-t border-slate-100 pt-5">
-              <button
+              <a
                 type="button"
                 onClick={onOpenTool}
                 className="cursor-pointer rounded-lg bg-blue-800 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-900"
               >
                 Try this in the Seating Chart Tool
-              </button>
+              </a>
             </div>
           </section>
         </div>
@@ -432,13 +432,13 @@ export function BlogArticleView({
           <h2 className="font-display text-2xl font-semibold text-slate-900">
             More classroom seating guides
           </h2>
-          <button
+          <a
             type="button"
             onClick={onBackToBlog}
             className="cursor-pointer text-sm font-medium text-blue-800 underline decoration-blue-200 underline-offset-4 hover:text-blue-950 hover:decoration-blue-800"
           >
             Browse all {BLOG_ARTICLES.length} articles
-          </button>
+          </a>
         </div>
         <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-2">
           {otherArticles.map((related) => (
@@ -449,13 +449,13 @@ export function BlogArticleView({
                 <span>{related.readTime}</span>
               </div>
               <h3 className="font-display mt-2 text-lg font-semibold leading-snug text-slate-900">
-                <button
+                <a
                   type="button"
                   onClick={() => onOpenArticle(related.slug)}
                   className="cursor-pointer text-left transition-colors hover:text-blue-800"
                 >
                   {related.title}
-                </button>
+                </a>
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-slate-600">{related.excerpt}</p>
             </article>
