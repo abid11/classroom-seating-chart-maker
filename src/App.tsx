@@ -67,7 +67,7 @@ function loadInitialConsent(): CookieConsentValue {
 }
 
 function parseHashRoute(): { view: ViewRoute; slug: string | null } {
-  const raw = window.location.hash.replace(/^#\/?/, '').trim();
+  const raw = (window.location.pathname.replace(/^\//, '').replace(/\/$/, '') || window.location.hash.replace(/^#\/?/, '')).trim();
   if (!raw || raw === 'home') return { view: 'home', slug: null };
   if (raw === 'blog') return { view: 'blog', slug: null };
   if (raw.startsWith('blog/')) {
@@ -104,7 +104,7 @@ function updateDocumentMeta(title: string, description: string): void {
   setMeta('meta[property="og:title"]', 'og:title', title);
   setMeta('meta[property="og:description"]', 'og:description', description);
   setMeta('meta[name="twitter:title"]', 'twitter:title', title);
-  setMeta('meta[name="twitter:description"]', 'twitter:description', description);
+  setMeta('meta[name="twitter:description"]', 'twitter:description', description); const canonicalUrl = window.location.origin + window.location.pathname; let canonical = document.querySelector('link[rel="canonical"]'); if (!canonical) { canonical = document.createElement('link'); canonical.setAttribute('rel', 'canonical'); document.head.appendChild(canonical); } canonical.setAttribute('href', canonicalUrl); setMeta('meta[property="og:url"]', 'og:url', canonicalUrl);
 }
 
 export function App() {
@@ -122,8 +122,8 @@ export function App() {
       setRoute(parseHashRoute());
       window.scrollTo({ top: 0, behavior: 'smooth' });
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    if (/^#\/?(blog(\/.*)?|about|contact|privacy|home)$/.test(window.location.hash)) { const p = window.location.hash.replace(/^#\/?/, ''); window.history.replaceState(null, '', p === 'home' ? '/' : '/' + p); } window.addEventListener('popstate', onHashChange); window.addEventListener('hashchange', onHashChange); const handleClick = (event: MouseEvent) => { const link = (event.target as HTMLElement).closest('a'); const href = link?.getAttribute('href'); if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !href || !/^\/(blog(\/.*)?|about|contact|privacy)?$/.test(href)) return; event.preventDefault(); if (window.location.pathname !== href) window.history.pushState(null, '', href); setRoute(parseHashRoute()); window.scrollTo({ top: 0, behavior: 'smooth' }); }; document.addEventListener('click', handleClick);
+    return () => { window.removeEventListener('hashchange', onHashChange); window.removeEventListener('popstate', onHashChange); document.removeEventListener('click', handleClick); };
   }, []);
 
   // Persist chart config locally
@@ -152,12 +152,12 @@ export function App() {
   const navigate = (view: ViewRoute, slug: string | null = null) => {
     const nextHash =
       view === 'home'
-        ? '#/'
+        ? '/'
         : view === 'article' && slug
-          ? `#/blog/${slug}`
-          : `#/${view}`;
-    if (window.location.hash !== nextHash) {
-      window.location.hash = nextHash;
+          ? `/blog/${slug}`
+          : `/${view}`;
+    if (window.location.pathname + window.location.hash !== nextHash) {
+      window.history.pushState(null, '', nextHash); setRoute(parseHashRoute()); window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       setRoute({ view, slug });
       window.scrollTo({ top: 0, behavior: 'smooth' });
