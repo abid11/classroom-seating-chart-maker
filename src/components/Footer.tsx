@@ -14,13 +14,13 @@ export function Footer({ onNavigate, onResetCookiePreferences }: FooterProps) {
       <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           <div className="md:col-span-5">
-            <button
+            <a
               type="button"
-              onClick={() => onNavigate('home')}
+              href="/" onClick={(e) => { e.preventDefault(); onNavigate('home'); }}
               className="font-display cursor-pointer text-xl font-bold tracking-tight text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-800"
             >
               {SITE_NAME}
-            </button>
+            </a>
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-slate-600">
               Free printable classroom seating chart maker that runs entirely in your browser.
               No login required, and student names never leave your device.
@@ -40,31 +40,31 @@ export function Footer({ onNavigate, onResetCookiePreferences }: FooterProps) {
             <h3 className="text-sm font-semibold text-slate-900">Pages</h3>
             <ul className="mt-3 space-y-2.5 text-sm text-slate-600">
               <li>
-                <button
+                <a
                   type="button"
-                  onClick={() => onNavigate('home')}
+                  href="/" onClick={(e) => { e.preventDefault(); onNavigate('home'); }}
                   className="cursor-pointer transition-colors hover:text-slate-900"
                 >
                   Seating Chart Tool
-                </button>
+                </a>
               </li>
               <li>
-                <button
+                <a
                   type="button"
-                  onClick={() => onNavigate('blog')}
+                  href="/blog" onClick={(e) => { e.preventDefault(); onNavigate('blog'); }}
                   className="cursor-pointer transition-colors hover:text-slate-900"
                 >
                   Teacher Guides & Blog
-                </button>
+                </a>
               </li>
               <li>
-                <button
+                <a
                   type="button"
-                  onClick={() => onNavigate('about')}
+                  href="/about" onClick={(e) => { e.preventDefault(); onNavigate('about'); }}
                   className="cursor-pointer transition-colors hover:text-slate-900"
                 >
                   About Us
-                </button>
+                </a>
               </li>
             </ul>
           </div>
@@ -73,31 +73,31 @@ export function Footer({ onNavigate, onResetCookiePreferences }: FooterProps) {
             <h3 className="text-sm font-semibold text-slate-900">Legal & Support</h3>
             <ul className="mt-3 space-y-2.5 text-sm text-slate-600">
               <li>
-                <button
+                <a
                   type="button"
-                  onClick={() => onNavigate('privacy')}
+                  href="/privacy" onClick={(e) => { e.preventDefault(); onNavigate('privacy'); }}
                   className="cursor-pointer transition-colors hover:text-slate-900"
                 >
                   Privacy Policy
-                </button>
+                </a>
               </li>
               <li>
-                <button
+                <a
                   type="button"
                   onClick={onResetCookiePreferences}
                   className="cursor-pointer transition-colors hover:text-slate-900"
                 >
                   Cookie Preferences
-                </button>
+                </a>
               </li>
               <li>
-                <button
+                <a
                   type="button"
-                  onClick={() => onNavigate('contact')}
+                  href="/contact" onClick={(e) => { e.preventDefault(); onNavigate('contact'); }}
                   className="cursor-pointer transition-colors hover:text-slate-900"
                 >
                   Contact Us
-                </button>
+                </a>
               </li>
             </ul>
           </div>
